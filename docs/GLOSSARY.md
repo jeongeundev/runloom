@@ -2,12 +2,12 @@
 
 ## 왜 필요한가
 
-`scripts/execute.py` 는 각 step 을 **독립된 Codex 세션**에서 실행한다. 세션 간에는
+구현은 티켓·step 마다 **독립된 에이전트 세션**에서 이뤄진다. 세션 간에는
 대화 맥락이 이어지지 않으므로, 도메인 용어를 매 세션이 새로 해석한다. step 1 이
 만든 `Order` 를 step 4 가 `Purchase` 로 부르는 사고가 여기서 나온다.
 
-이 파일은 `docs/*.md` 와 함께 매 step 프롬프트에 주입되므로, 여기에 한 번 적으면
-모든 세션이 같은 이름을 쓴다.
+이 파일은 세션에 자동으로 주입되지 않는다(자동으로 읽히는 것은 `AGENTS.md` 뿐이다).
+이름을 지을 때 여기를 찾아 읽고 그대로 쓴다.
 
 ## 규칙
 
@@ -121,9 +121,9 @@
 | `SourceDelivery` / 반영 상태 | 원본 이슈 댓글 outbox 한 행 (`contracts/github.py`. 저장·전달은 step 4·12 — `server/github_delivery.py` 의 `deliver_source_updates`, Task 당 최신 revision 만, marker `<!-- runloom:task=<task_id> -->` 로 조정). `state` 는 `pending`·`sending`·`delivered`·`unknown`·`failed`, 화면 `반영 대기`·`반영됨`·`반영 불확실`·`반영 실패`. Task 상태·n8n `ChainCallback` 과 다르다 | `notification`, `callback`, `sync` |
 | `max_rework_rounds` | 검토 `changes_requested` 뒤 자동 재작업 상한(기본 1, 0~3). 넘으면 `rework_limit_reached` 사람 요청 | `retry_limit`(실패 재시도와 혼동), `max_attempts` |
 
-## 계획 용어 — phase 8 GitHub 업무 순환 (미구현 부분)
+## 계획 용어 — phase 8 GitHub 업무 순환 (구현됨)
 
-2026-09-23 [ADR-0014](adr/0014-github-task-cycle.md)에서 이름을 고정했다. 아직 코드에 없다 — 괄호의 step 이 구현하면서 위 표로 옮기고 실제 시그니처로 검증한다. step 1 이 계약 모델(`bug_fix`·`code_review`·`CommitReviewTarget`·`CodeReviewResult`·`supported_kinds`·`contracts/github.py`)을 옮겼다. 이름을 바꾸려면 ADR·ARCHITECTURE·CONTRACT 13절·이 표를 같이 고친다.
+2026-09-23 [ADR-0014](adr/0014-github-task-cycle.md)에서 이름을 고정했다. 괄호는 구현한 step. step 1 이 계약 모델(`bug_fix`·`code_review`·`CommitReviewTarget`·`CodeReviewResult`·`supported_kinds`·`contracts/github.py`)을 옮겼다. 이름을 바꾸려면 ADR·ARCHITECTURE·CONTRACT 13절·이 표를 같이 고친다.
 
 | 용어 | 정의 | 금지 표현 |
 |------|------|-----------|
@@ -135,9 +135,9 @@
 | `FollowupContext` / `FollowupDecision` | 후속 결정의 입력·결과 (`domain/task_followup.decide_followup`, step 3). `action` 은 `link_existing`·`create_task`·`rework`·`request_human`·`none`. `SuccessorRule` 은 여전히 착수 조건이고 이것은 생성·재작업까지 정한다 | `Transition`, `Trigger`, `NextStep` |
 | `HumanRequest` / `response_id` | 사람에게 묻는 요청과 그 응답의 멱등 키 (step 4·11). 운영자만 응답(`POST /api/v1/human-requests/{id}/responses`, `action` = `resume`·`choose_agent`·`retry`·`close` — `retry` 는 `stage_failed` 전용). 응답은 새 `task_revision` 의 입력(`task_cycle.request_text`)이 되고 원본 스냅샷은 그대로. 준비 판정 대기에서 생긴 요청은 cause_key `ready:<code>:r<revision>` | `approval`(검토 승인과 혼동), `ticket`, `question` |
 
-## 계획 용어 — phase 9 측정 (미구현)
+## 계획 용어 — phase 9 측정 (구현됨)
 
-2026-09-27 [ADR-0015](adr/0015-measurement-events-and-baseline.md)에서 이름을 고정했다. 아직 코드에 없다 — 괄호의 step 이 구현한다. 표·시그니처는 [ARCHITECTURE](ARCHITECTURE.md) "측정 — phase 9".
+2026-09-27 [ADR-0015](adr/0015-measurement-events-and-baseline.md)에서 이름을 고정했다. 괄호는 구현한 step. 표·시그니처는 [ARCHITECTURE](ARCHITECTURE.md) "측정 — phase 9".
 
 | 용어 | 정의 | 금지 표현 |
 |------|------|-----------|
@@ -150,7 +150,7 @@
 | `intake_to_done` / `intake_to_merge` / `intake_to_approval` / `closed_unmerged` | 속도 지표(step 6·12). 접수 → 완료(`intake_to_done`)의 끝점은 GitHub 이슈 묶음이면 그 이슈를 닫은 병합 PR 의 병합 시각(`source_issues.pr_merged_at`)뿐이고 운영자 승인은 완료가 아니다, 직접 등록 묶음은 병합 확인·`완료` 전환. `intake_to_merge` 는 GitHub 이슈 묶음만 — 기준선과 같은 "이슈 열림 → 병합". 접수 → 승인(`intake_to_approval`)은 묶음의 첫 운영자 승인 또는 `완료` 전환. `closed_unmerged` = 조회했지만 병합 PR 없이 닫힌 이슈 묶음 수(미완료에 포함). 화면 라벨 `접수 → 완료`·`이슈 열림 → 병합`·`접수 → 승인`·`병합 없이 닫힘` | `lead_time`, `cycle_time`(정의가 다른 업계 용어), 승인 시각을 `완료` 로 부르기 |
 | `compute_metrics` / `summarize_baseline` / `Stat` | 지표 순수 계산(`domain/metrics.py`, step 6). 값 객체를 받아 중앙값·n·미완료·모름(`Stat(median, n, incomplete, unknown, total)`, 비율은 `Ratio`)을 낸다. 현재 시각을 읽지 않는다. API `GET /api/v1/metrics`·`/api/v1/metrics.csv`(step 8), 화면 `GET /metrics`(step 9) — 운영자만 | `analytics`, `score`, `KPI`(인과 효과처럼 읽히는 표현) |
 
-## 계획 용어 — phase 10 셀프호스트 (미구현)
+## 계획 용어 — phase 10 셀프호스트 (구현됨)
 
 [ADR-0016](adr/0016-selfhost-docker-fixed-workspace.md), [ARCHITECTURE](ARCHITECTURE.md) "셀프호스트 — phase 10". 괄호는 만드는 step.
 
@@ -163,7 +163,7 @@
 | 백업 CLI / `workflow.server.backup` | `create`·`list`·`restore <이름>`(step 4). DB 는 SQLite 온라인 백업, 산출물은 tar, `WORKFLOW_BACKUP_DIR/{YYYYMMDDTHHMMSSZ}/`. 비밀값 제외. 공개 데모 VM 의 `deploy/backup.sh` 와 별개 | `dump`, `snapshot`, `export` |
 | `workflow-data` | compose named volume. `central`·`worker` 가 `/data` 에 같이 붙인다(`/data/central.sqlite`·`/data/artifacts`·`/data/backups`). bind mount 아님 | `data dir`(호스트 `data/` 와 혼동) |
 
-## 계획 용어 — phase 11 GitHub App 연결 (미구현)
+## 계획 용어 — phase 11 GitHub App 연결 (구현됨)
 
 [ADR-0017](adr/0017-github-app-connection.md), [ARCHITECTURE](ARCHITECTURE.md) "GitHub App 연결 — phase 11". 괄호는 만드는 step.
 
@@ -180,7 +180,7 @@
 | 자동 매칭 / `match_source` | 러너가 보고한 `found.github_repository`(owner/name)로 소스의 로컬 저장소 ID·검증 프로필·수정/검토 Agent 를 정하는 것(step 6). 후보가 없거나 여럿이면 `*_unmatched`·`*_ambiguous` 대기 | `추정`, `auto assign` |
 | `default_fix_agent_id` / 기본 담당 에이전트 | 담당자 연결(`AssigneeBinding`)이 없을 때 쓰는 수정 Agent(step 3). GitHub 담당자와 같은 사람이라는 뜻이 아니다 | `default assignee` |
 
-## 계획 용어 — phase 12 실제 저장소 순환 (미구현)
+## 계획 용어 — phase 12 실제 저장소 순환 (구현됨)
 
 [ADR-0018](adr/0018-real-repo-cycle.md), [ARCHITECTURE](ARCHITECTURE.md) "실제 저장소 순환 — phase 12". 괄호는 만드는 step.
 
@@ -192,7 +192,7 @@
 | 초안 PR / `task_pull_requests` | 검토 `approved` 뒤 중앙이 소스의 GitHub 자격으로 여는 draft PR(head `task/<task_id>`, base 기본 브랜치, 본문 `Fixes #N`)(step 6). 병합되면 수정 Task 완료. 병합·이슈 닫기는 사람만. 러너의 브랜치 push 결과는 `branch_pushed`(step 5). 못 열거나 push 실패면 사람 요청 `pr_unavailable`(원인 키 `pr:<검토 실행>`, 답해도 수정을 다시 돌리지 않음) | `자동 병합`, `merge request`, `결과 브랜치`(로컬 `task/<id>` 만을 뜻함) |
 | 알림 웹훅 / `notifications`·`notify_webhook_url` | 사람 차례(`human_request`·`pr_opened`)와 실행 실패(`task_failed`)를 관리자가 등록한 공용 URL 로 보내는 것(step 7·8). phase 15 부터 알림 행은 받는 사람(`recipient_member_id`)과 경로(`channel`: `shared`·`personal`)를 가진다 — 공용 메시지는 사건마다 한 번, 끝에 `→ 이름`, 받는 사람의 개인 웹훅으로도 간다. URL 은 비밀 파일, 전달은 DB 대기열·재시도. Discord 호스트면 `{"content"}` 만. n8n 입구의 `callback_url`(체인 단위 `ChainCallback`)과 다르다 | `callback`, `이메일`, `push 알림` |
 
-## 계획 용어 — phase 14 업무와 단계 (미구현)
+## 계획 용어 — phase 14 업무와 단계 (구현됨)
 
 [ADR-0020](adr/0020-work-items-and-stages.md), [ARCHITECTURE](ARCHITECTURE.md) "업무와 단계 — phase 14", [CONTRACT](CONTRACT.md) 15절. 괄호는 만드는 step.
 
@@ -218,7 +218,7 @@
 | `stage_failed` / 다시 맡기기·닫기 | 실행 실패 때 그 단계에 만드는 사람 요청 코드(원인 키 `stage_failed:<execution_id>`)와 그 응답 `retry`(같은 업무에 같은 종류의 새 단계)·`close`(업무 `종료`)(step 6). 자동 재시도 없음 | `재시도`(자동을 뜻함), `rerun`, `rework`(검토 뒤 같은 단계의 새 Execution) |
 | `work_key` / `branch_seq` / `result_branch` | 실행 요청의 선택 칸 — 업무 키와 그 업무 안 수정 단계 순번(기본 1). 결과 브랜치는 `runloom/<work_key>`, 순번 2 이상은 `runloom/<work_key>-<순번>`, 키 없으면 `task/<task_id>`(`contracts/v1.result_branch`, step 7) | `branch_name`(요청에 브랜치 이름을 싣지 않음), `ref` |
 
-## 계획 용어 — phase 16 업무 화면 (미구현)
+## 계획 용어 — phase 16 업무 화면 (구현됨)
 
 [ADR-0022](adr/0022-work-screen-and-direct-work.md), [ARCHITECTURE](ARCHITECTURE.md) "업무 화면 — phase 16". 괄호는 만드는 step.
 
@@ -237,7 +237,7 @@
 | 모니터링 / `/monitor` | 옛 지표 화면(`/metrics`)의 새 이름·주소(step 7). 내용·계산은 phase 9 측정 그대로, `/api/v1/metrics`·`/api/v1/metrics.csv` 는 주소 유지. 지표 확장은 19-monitor | `지표 화면`(옛 이름 — 코드 식별자 `metrics` 는 그대로), `대시보드`, `analytics` |
 | 담당 바꾸기 / `assign_work` | 패널 담당 폼(`POST /work/{key}/assignee`, 값 `member:<id>`\|`agent:<id>`\|`none`)(step 3). 에이전트 = 맡기기(가장 최근 미마감 단계에 지정 + 지시 기록 + 착수), 멤버 = 배정만, `none` = 해제. 활성 실행이 있거나 끝난 업무면 409 | `배정`(에이전트일 때 — 곧 맡기기다), `reassign` |
 
-## 계획 용어 — phase 17 사람 사이 인계 (미구현)
+## 계획 용어 — phase 17 사람 사이 인계 (구현됨)
 
 [ADR-0023](adr/0023-cross-member-delegation.md), [ARCHITECTURE](ARCHITECTURE.md) "사람 사이 인계 — phase 17". 괄호는 만드는 step.
 
@@ -252,7 +252,7 @@
 | 지시 메모 / `handoff_note` | 맡기는 사람이 패널 담당 폼에 적는 선택 지시(최대 2000자)(step 8). 지금 유효한 것은 `work_items.handoff_note`·`handoff_note_by_member_id`, 기록은 업무 이벤트 `handoff_note`. 실행 요청문에 "## 맡긴 사람 지시 (이름)" 절로 들어간다(`compose_request`). 계약 칸이 아니다 | `코멘트`(GitHub 댓글과 혼동), `사람 응답`(요청에 대한 답 — `human_responses`), `프롬프트` |
 | 저장소 묶기 / `group=repo` · `repo=` | 업무 화면을 GitHub 저장소(`github_sources.repository_full_name`, 조회 때 계산 — 칸 없음)로 묶는 것과 저장소 필터(열거형 — 워크스페이스 저장소만)(step 9). 저장소가 없는 업무는 "저장소 없음" 묶음(마지막) | `프로젝트`(Orca Projects·Jira 프로젝트와 혼동), `레포 뷰` |
 
-## 계획 용어 — phase 18 Jira 소스 (미구현)
+## 계획 용어 — phase 18 Jira 소스 (구현됨)
 
 [ADR-0024](adr/0024-jira-source.md), [ARCHITECTURE](ARCHITECTURE.md) "Jira 소스 — phase 18". 괄호는 만드는 step.
 
@@ -271,7 +271,7 @@
 | 후속 이슈 등록 / `create_issue` | 후속 규칙이 새 업무(`placement == "new_work"`)를 만들고 원인이 Jira 업무이며 후속 이슈 유형이 설정돼 있으면 같은 프로젝트에 이슈를 만들고(라벨 `runloom`·`runloom-RUN-n`) 원인과 `Relates` 로 잇는 것(step 8). 성공하면 새 업무의 원본 칸을 채우고, 다음 동기화는 그 이슈를 같은 업무에 붙인다(중복 업무 금지). 응답을 잃으면 라벨로 조정 | `Jira 동기화`, `이슈 복제`, `하위 작업`(subtask 가 아니다) |
 | ADF 변환 / `adf_to_text` · `markdown_to_adf` | Jira 본문 형식(ADF JSON)을 가져올 때 텍스트로(문단·제목·목록·코드·링크), 후속 이슈 본문을 쓸 때 짧은 Markdown 에서 ADF 로 바꾸는 작은 변환기(step 2). 새 의존성 없음 | `렌더링`, `wiki markup` |
 
-## 계획 용어 — phase 19 판단 (미구현)
+## 계획 용어 — phase 19 판단 (구현됨)
 
 [ADR-0025](adr/0025-triage.md), [ARCHITECTURE](ARCHITECTURE.md) "판단 — phase 19". 괄호는 만드는 step.
 
@@ -292,7 +292,7 @@
 | 자동 시작 / `triage_autostart` | 업무 종류별 설정(켬·기준값, 버전 행). 켜져 있으면 `ready`·에이전트 담당·확신도 ≥ 기준값인 판단을 워커가 [제안대로 맡기기]와 같은 함수로 맡긴다(step 8·9). 그 종류의 사람 처리(`accepted`+`changed`)가 20건 미만이면 켤 수 없다 | `자동 실행`(준비 판정의 `run_mode auto` 와 혼동), `자동 배정`, `autopilot` |
 | 자동 판단 | 워커가 담당 없는 새 업무에 판단을 거는 것 — 워크스페이스에 한 번에 1건, 판단 Agent 러너가 빌 때만, 업무마다 한 번(step 5). [다시 판단]은 사람만 | `자동 재판단`(하지 않는다), `백그라운드 분류` |
 
-## 계획 용어 — phase 20 모니터링 (미구현)
+## 계획 용어 — phase 20 모니터링 (구현됨)
 
 [ADR-0026](adr/0026-monitor.md), [ARCHITECTURE](ARCHITECTURE.md) "모니터링 — phase 20". 괄호는 만드는 step.
 
@@ -308,7 +308,7 @@
 | 담당자별 / `AssigneeReport` | 멤버·에이전트·담당 없음 행 — 완료·진행 중은 **지금** 담당, 응답 시간은 응답한 멤버, 내 차례 대기는 **지금** 받는 사람, 실행은 그 실행의 Agent 에 귀속(step 4) | `성과 평가`, `생산성 순위`, `leaderboard` |
 | 내 차례가 된 시각 / `turn_since` | 업무 `status_changed` 중 `to = '내 차례'` 이고 `from != '내 차례'` 인 가장 최근 행의 시각(이유만 바뀐 행은 세지 않는다)(step 5) | `대기 시작`(준비 판정 `blocked` 와 혼동) |
 
-## 계획 용어 — phase 22 결과 뒤 판단 (미구현)
+## 계획 용어 — phase 22 결과 뒤 판단 (구현됨)
 
 [ADR-0027](adr/0027-next-step-triage.md), [ARCHITECTURE](ARCHITECTURE.md) "결과 뒤 판단 — phase 22". 괄호는 만드는 step.
 
@@ -331,7 +331,7 @@
 | `internal_request_received` | 사내 요청이 생겼을 때 받는 사람 한 명에게 가는 알림 사건(판단·사람·재전달 모두)(step 8) | `request_created`, `assigned` |
 | `next_step_proposed` | 다음 단계 제안이 생겼을 때 그 업무의 받는 사람(`turn_recipients_of`)에게 가는 알림 사건(step 8) | `triage_done`, `next_action` |
 
-## 계획 용어 — phase 23 설정 UX (미구현)
+## 계획 용어 — phase 23 설정 UX (구현됨)
 
 [ADR-0028](adr/0028-setup-ux.md), [ARCHITECTURE](ARCHITECTURE.md) "설정 UX — phase 23". 괄호는 만드는 step.
 
@@ -347,7 +347,7 @@
 | 끝난 업무 묶음 / `CLOSED_GROUP_KEY` | 업무 목록에서 `TERMINAL_WORK_STATUSES`(`완료`·`종료`) 업무를 묶기와 무관하게 맨 아래 모은 묶음 하나 — 키 `closed`, 이름 `끝난 업무`, 기본 접힘(step 8). 끝난 업무 범위(`closed=recent\|all`)는 그대로이고 이 묶음은 그 안의 행만 담는다 | `보관`, `아카이브`, `완료 묶음`(`종료` 도 든다) |
 | "자세히" / `details.detail` | 내부 ID·코드를 두는 유일한 접힘 `<details class="detail"><summary>자세히</summary>`(step 3~9). 노출 단정은 이 요소를 지운 화면 글자에서 `agt-`·`conn-`·`inv-`·`code.(fix\|review\|triage)` 를 찾는다 | `고급`(설정 칸 접힘 — 다른 것), `디버그`, `원문 보기`(산출물 원문 토글 — 다른 것) |
 
-## 계획 용어 — phase 24 사람용 API (미구현)
+## 계획 용어 — phase 24 사람용 API (구현됨)
 
 [ADR-0032](adr/0032-human-api-and-member-tokens.md), [ARCHITECTURE](ARCHITECTURE.md) "사람용 API — phase 24". 괄호는 만드는 step.
 
@@ -358,7 +358,7 @@
 | `/api/v1` / `API_PREFIX` | 사람용 API·러너(`connector`·`executions`)·n8n 입구(`sources/{source}/chains`)가 함께 쓰는 JSON 주소 접두어(`contracts/v1.py` 상수, step 4·5). 화면·화면 폼 경로와 `/healthz` 에는 붙지 않는다. 옛 주소는 별칭 없이 404 | `v1 API`(계약 버전 `contract_version: 1` 과 혼동), `/api`(버전 없이) |
 | 요청 유형 목록 / `REQUEST_KIND_LABELS` | 담당 범위 화면 폼이 고르게 하는 요청 유형 — `investigation` 조사 · `bug_report` 버그 보고 · `data_check` 데이터 확인(step 6). 화면 폼에만 걸고 JSON API 는 식별자 형식만 본다. 목록 밖 기존 행은 `(목록 밖)` | `요청 종류`(업무 종류 `kind` 와 혼동 — 화면 말은 `요청 유형`), `카테고리` |
 
-## 계획 용어 — phase 25 인계 리포트 (미구현)
+## 계획 용어 — phase 25 인계 리포트 (구현됨)
 
 설계는 [ARCHITECTURE "인계 리포트 — phase 25"](ARCHITECTURE.md#인계-리포트--phase-25)·[ADR-0033](adr/0033-handoff-report.md). 구현 step 이 만들 때 이 이름을 그대로 쓴다.
 
@@ -375,7 +375,7 @@
 | `handoff_report`(산출물 kind·러너 능력) | 리포트 JSON 산출물의 kind(`ARTIFACT_KINDS` 19번째, 이름 `handoff_report.json`, 원인 실행에 매단다)이자 러너 능력 값(`RUNNER_CAPABILITY_HANDOFF_REPORT`). 종류·규칙의 입력 종류 선택지에는 없다 | `report_output`(결과 봉투 산출물과 혼동), `요약`, `문서화`, `handoff_bundle`(입력 묶음 — 다른 것) |
 | 근거 확인 안 됨 | 주장의 근거 ID 가 비었거나, 형식이 틀렸거나, 확인 가능한 근거 집합에 없을 때의 화면 표시. 리포트를 거절하지 않는다 | `근거 없음`(근거가 비지 않아도 붙는다), `거짓`, `검증 실패` |
 
-## 계획 용어 — phase 26 CLI (미구현)
+## 계획 용어 — phase 26 CLI (구현됨)
 
 설계는 [ARCHITECTURE "CLI — phase 26"](ARCHITECTURE.md#cli--phase-26)·[ADR-0034](adr/0034-cli.md). 구현 step 이 만들 때 이 이름을 그대로 쓴다.
 

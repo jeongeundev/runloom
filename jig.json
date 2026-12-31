@@ -1,0 +1,13 @@
+{
+  "commands": {
+    "test": "python3 -m pytest -q",
+    "test_files": "python3 -m pytest -q {files}",
+    "lint": "python3 -m ruff check ."
+  },
+  "tdd": {
+    "source": ["src/**/*.py", "scripts/*.py"],
+    "roots": ["src"],
+    "tests": ["tests/{path}/test_{name}.py", "{dir}/test_{name}.py"],
+    "exempt": ["**/__init__.py", "**/__main__.py", "**/conftest.py"]
+  }
+}

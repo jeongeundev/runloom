@@ -18,7 +18,7 @@
 4. [제품 개요](product/PRODUCT_BRIEF.md) — 문제, 가설, 차별성, 사용자와 에이전트.
 5. [PRD](PRD.md) — 실서비스 업무 순환 요구와 수용 시나리오.
 6. [ARCHITECTURE](ARCHITECTURE.md) · [CONTRACT](CONTRACT.md) — 전환 설계, 현재 구현·계약 v1(CONTRACT 는 계약 테스트 fixture).
-7. [ADR](adr/) — 결정 기록. 0011(업무 순환)·0012(위임 판단·효과 검증)·0013(기존 업무에서 시작)·0014(GitHub 순환)·0015(측정 — phase 9, 미구현)가 최신 제품 기준.
+7. [ADR](adr/) — 결정 기록. 0011(업무 순환)·0012(위임 판단·효과 검증)·0013(기존 업무에서 시작)·0014(GitHub 순환)·0015(측정 — phase 9)가 최신 제품 기준.
 
 ## 문서 목록
 
@@ -41,6 +41,9 @@
 | [adr/0030](adr/0030-pr-ci-review-flow.md) | phase 결과는 PR 로 — CI·Claude 리뷰 필수 검사, squash 병합 |
 | [adr/0031](adr/0031-handoff-understanding-and-clients.md) | 제품 역할 — 이해한 상태로 이어받는 인계, API 우선, 웹 기본 · IDE 앱 선택, 구현 순서 API → 인계 리포트 → CLI → 앱 |
 | [adr/0034](adr/0034-cli.md) | 사람용 CLI — 내 다음 업무·인계 리포트 조회, 결정 답·사람 요청 응답·직접 작업 시작, `GET /api/v1/me`, 자격 파일·멤버 토큰 |
+| [adr/0035](adr/0035-jig-workflow.md) | 새 작업은 jig 흐름으로 — 명세·GitHub Issues, phase 하네스는 이력 |
+| [specs/](specs/) | 변경 단위 명세와 실행 기록 (`/jig:spec`·`/jig:build`) |
+| [engineering-notes.md](engineering-notes.md) | 겪은 함정과 알려진 실패 |
 | [archive/](archive/) | 이력. 현행 요구사항이 아니다 |
 
 ## 보관 자료

@@ -3,7 +3,7 @@
 갱신일: 2026-10-21 (ADR-0031 인계 이해와 화면 구성 절 추가). 이전: 2026-09-23 (ADR-0012 위임 판단·패턴 발견·효과 검증 확장)
 상태: 제품 방향은 [제품 개요](product/PRODUCT_BRIEF.md)와 [ADR-0011](adr/0011-task-driven-work-cycle.md)을 따른다. 아래 실서비스 절은 새 제품 기준이며 미구현이다. 이전 MVP·공모전 절은 2026-09-27 [보관 자료](archive/2026-09-27-contest-and-history/PRD-previous-mvp-and-contest.md)로 옮겼다.
 
-## 인계 이해와 화면 구성 — 2026-10-21 방향 (미구현)
+## 인계 이해와 화면 구성 — 2026-10-21 방향 (API·인계 리포트·CLI 구현됨, IDE 앱 미구현)
 
 [ADR-0031](adr/0031-handoff-understanding-and-clients.md). 아래 업무 순환(넘기기)은 그대로 두고, 받는 사람이 이해한 상태로 이어받게 하는 요구를 더한다. 수용 기준의 세부(필드·형식·생성 주체)는 각 phase 설계에서 정한다.
 

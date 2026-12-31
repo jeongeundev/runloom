@@ -3816,7 +3816,7 @@ assert INTERNAL_ID.search(visible_text(page.text)) is None
 | 9 `settings-page` | `settings.html` 탭 순서·n8n 입구 탭, `views.rule_public` 글, 규칙 폼 라벨, 판단·알림·입구 탭의 `자세히`, 고급 탭 안내 한 줄 |
 | 10 `setup-ux-verify` | `tests/e2e/test_setup_ux.py`(화면 링크만 따라 초대 2·다시 만들기·종류·담당 범위·판단 에이전트, 노출 단정, 옛 주소 303), v24 → v25 업그레이드 e2e, 문서(SELFHOST v25·CURRENT_HANDOFF·VERIFICATION_LOG·INTERNAL_REQUEST_LIVE_RUN_1 준비 경로) |
 
-## 화면 계층과 인계 리포트 — ADR-0031 (설계 전)
+## 화면 계층과 인계 리포트 — ADR-0031 (API·인계 리포트·CLI 구현됨, IDE 앱 설계 전)
 
 [ADR-0031](adr/0031-handoff-understanding-and-clients.md). 이 절은 방향만 적는다 — 이름·표·경로는 각 phase step 0 이 정한다.
 
